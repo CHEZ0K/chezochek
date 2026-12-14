@@ -1,7 +1,7 @@
 name: Build Marble 6.6 BakaSU + SUSFS
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 on:
