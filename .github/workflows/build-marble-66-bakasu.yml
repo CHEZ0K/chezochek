@@ -1,0 +1,49 @@
+name: Build Marble 6.6 BakaSU + SUSFS
+
+permissions:
+  contents: read
+  actions: write
+
+on:
+  push:
+    branches:
+      - wild-6.6
+  workflow_dispatch:
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      bakasu_commit: ${{ steps.r.outputs.bakasu_commit }}
+      susfs_commit: ${{ steps.r.outputs.susfs_commit }}
+      kernel_patches_commit: ${{ steps.r.outputs.kernel_patches_commit }}
+      anykernel3_commit: ${{ steps.r.outputs.anykernel3_commit }}
+    steps:
+      - id: r
+        shell: bash
+        run: |
+          set -euo pipefail
+          resolve_sha() { git ls-remote "$1" "$2" | awk '{print $1; exit}'; }
+          echo "bakasu_commit=7b65bde0710b5e7c6f755545cb15a4abd417f3a8" >> "$GITHUB_OUTPUT"
+          echo "susfs_commit=f98f08223bbf469cc0a1542166383d253557fc32" >> "$GITHUB_OUTPUT"
+          echo "kernel_patches_commit=$(resolve_sha https://github.com/WildKernels/kernel_patches.git refs/heads/main)" >> "$GITHUB_OUTPUT"
+          echo "anykernel3_commit=$(resolve_sha https://github.com/WildKernels/AnyKernel3.git refs/heads/gki-2.0)" >> "$GITHUB_OUTPUT"
+
+  build-66-bakasu:
+    needs: resolve
+    uses: ./.github/workflows/prepare.yml
+    with:
+      config_file: .github/config/android15-6.6.json
+      os_patch_level: lts
+      page_size: 4k
+      root_flavor: bakasu
+      root_commit: ${{ needs.resolve.outputs.bakasu_commit }}
+      susfs_commit: ${{ needs.resolve.outputs.susfs_commit }}
+      kernel_patches_commit: ${{ needs.resolve.outputs.kernel_patches_commit }}
+      anykernel3_commit: ${{ needs.resolve.outputs.anykernel3_commit }}
+      feature_set: SUSFS+Misc
+      variant: Normal
+      brand_name: ""
+      keep_kmi: true
+      allow_version_mismatch: false
+    secrets: inherit
